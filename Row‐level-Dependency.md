@@ -22,6 +22,8 @@ Dependencies are acyclic at the relation level when for example it contains only
 
 To handle these, pg_delta (for now) performs a [topological sort](https://en.wikipedia.org/wiki/Topological_sorting) of the foreign-key relationships between between all tables that contain rows in the commit.  When one table foreign-keys to another table, this indicates a dependency in the graph topology of the commit.  The topological sort identifies the order in which rows must be created, in order to honor referential integrity.
 
+Meta-rows can be acyclic as well.  Schemas come before tables, views, types, operators, etc.  Columns come after tables and types.  Foreign keys and constraints come after columns.  However there are exceptions, especially around functions and views, and this remains TBD.  Generally, the same approach can be applied for data rows and meta rows, just the source of the graph edges will be different.
+
 ### b) Cyclical
 
 when two tables foreign key to each other, it makes a *cycle*, which means no topological order exists at the relation level:  Either table could depend on a row in the other table.  In this case, dependencies must be analyzed at the row-level rather than the relation level.  This is significantly slower because the topological graph contains *rows* rather than *relations*.
@@ -31,7 +33,7 @@ Performing a row-level topological sort means making a node for every row_id and
 
 ### c) Row-level Cycles
 
-It is believed (but not confirmed) that PostgreSQL can contain cyclical dependencies even at the row-level.  When two tables foreign-key to each other, it is impossible to create a row-level cycle using only INSERT because both interdependencies would fail when the rows are being created.  However, two rows could be created in an independent state and then updated to depend on each other.  Also, it is possible to disable database constraints in order to create cyclical dependencies.
+PostgreSQL can contain cyclical dependencies even at the row-level.  When two tables foreign-key to each other, it is impossible to create a row-level cycle using only INSERT because both interdependencies would fail when the rows are being created.  However, two rows could be created in an independent state and then updated to depend on each other.  Also, it is possible to disable database constraints in order to create cyclical dependencies.
 
 In this case, there are a few remaining options for table data rows:
 
