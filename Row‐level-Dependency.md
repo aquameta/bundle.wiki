@@ -17,6 +17,10 @@ PostgreSQL's [pg_depend](https://www.postgresql.org/docs/current/catalog-pg-depe
 - The `classid` and `refclassid` columns identifies the object types of the dependant and referenced objects, and these roughly correspond to the views in meta.catalog.  We need a precise matrix of how these map to each other.
 - The `deptype` column identifies the *reason* for the dependency, for example `DEPENDENCY_NORMAL`, `DEPENDENCY_AUTO`, `DEPENDENCY_EXTENSION` etc as described [here](https://www.postgresql.org/docs/current/catalog-pg-depend.html).
 
+### c) Hybrid
+
+In theory, we *could* say that every data row depends on the table that is in, its columns, types, etc.  As a conceptual model this would be very elegant because rather than having this hard seam between table data and meta data, we could just do a row-level topo sort on all rows and both schema and data would be created a workable order, because no rows would be inserted until the schema they depend on was created.
+
 II. Categorical ("Relation-level") Cycles
 -----------------------------------------
 
