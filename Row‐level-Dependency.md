@@ -1,6 +1,6 @@
 The database is deeply [intertwingled](https://en.wikipedia.org/wiki/Intertwingularity), and there are many different reasons why one row cannot exist without another, aka a row-level dependency.  Dependencies affect the order in which a commit's rows are checked out; without dependency tracking, a row that depends on another row could be checked out before the other, and the checkout would fail.
 
-Dependencies can be analyzed in four dimensions:  Type, categorical cycles, row-level cycles, and scope across repositories.
+A commit's dependencies can be analyzed in four dimensions:  The row type (table-data vs meta-data), whether or not cycles exist at the relation-level, whether or not cycles exist at the row-level cycles, and whether or not dependencies reference rows outside the repository.
 
 I. Dependency Type: Data (Referential) vs Meta (Database Object-based)
 ----------------------------------------------------------------------
@@ -17,14 +17,14 @@ PostgreSQL's [pg_depend](https://www.postgresql.org/docs/current/catalog-pg-depe
 - The `classid` and `refclassid` columns identifies the object types of the dependant and referenced objects, and these roughly correspond to the views in meta.catalog.  We need a precise matrix of how these map to each other.
 - The `deptype` column identifies the *reason* for the dependency, for example `DEPENDENCY_NORMAL`, `DEPENDENCY_AUTO`, `DEPENDENCY_EXTENSION` etc as described [here](https://www.postgresql.org/docs/current/catalog-pg-depend.html).
 
-II. Categorical Cycles
-----------------------
+II. Categorical ("Relation-level") Cycles
+-----------------------------------------
 
-It would be nice if the database was acyclic, and you could do a topological sort of all depedencies at the relation-level.  However, both table data and meta objects can potentially contain cyclical dependencies:  A table can foreign-key to another table that foreign-keys back to it, and e.g. a row in meta.function can depend on a row in meta.view and visa versa.
+It would be nice if the database was acyclic, and you could do a topological sort of all depedencies at the category-level.  However, both table data and meta objects can potentially contain cyclical dependencies:  For table-data, a table can foreign-key to another table that foreign-keys back to it.  For meta-data, e.g. meta.functions can depend on the existence of meta.views, and visa versa.
 
-Sometimes a commit is acyclic at the relational level, for example when it only contains data rows and the data's schema is acyclic.  When it is, we can manage dependencies categorically, at the relation level.  Other times, they are not and dependencies must be analyzed at the row level.
+However, depending on the contents of a commit, sometimes they can be acyclic at the relational level e.g. when a commit contains only data rows and the data's schema is acyclic.  When it is, we can manage dependencies categorically, at the relation level.  Other times, they are cyclical at the relation level, and dependencies must be analyzed at the row level.
 
-We could simply say that all dependencies are row-level dependencies, but acyclic commits will actually be quite common, and this can be determined by simply looking at graph topology of the commit rows' schema.  When a commit is acyclic at the relation-level, this is a lot faster and simpler to handle.
+We could simply say that all dependencies are row-level dependencies, but acyclic commits will actually be quite common, and this can be determined by simply looking at graph topology of commit's relations and whether it contains cycles.  When a commit is acyclic at the relation-level, this is a lot faster and simpler to handle.
 
 ### a) Acyclic
 
@@ -32,7 +32,9 @@ Dependencies are categorically acyclic when for example a commit contains only r
 
 To handle these, pg_delta (for now) performs a [topological sort](https://en.wikipedia.org/wiki/Topological_sorting) of the foreign-key relationships between between all tables that contain rows in the commit.  When one table foreign-keys to another table, this indicates a dependency in the graph topology of the commit.  The topological sort identifies the order in which rows must be created, in order to honor referential integrity.
 
-Meta-rows can be acyclic as well.  Schemas come before tables, views, types, operators, etc.  Columns come after tables and types.  Foreign keys and constraints come after columns.  However there are exceptions, especially around functions and views.  We very much need a *matrix* of PostgreSQL object-types and whether or not it is categorically possible for them to generate a dependency on another object-type.  For example a schema will never be dependant on a type, but a table *could* be dependent on a type.  We need this graph.  Generally, the same approach can be applied for data rows and meta rows, just the source of the graph edges will be different.
+Meta-rows can be acyclic at the relation level as well.  Schemas always come before tables, views, types, operators, etc.  Columns come after tables and types.  Foreign keys and constraints come after columns.  However there are exceptions, especially around functions and views.  We very much need a *matrix* of PostgreSQL object-types and whether or not it is categorically possible for them to generate a dependency on another object-type.  TBD.
+
+Generally, the same approach can be applied for data rows and meta rows, just the source of the graph edges will be different.
 
 ### b) Cyclical
 
