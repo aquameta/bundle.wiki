@@ -1,13 +1,21 @@
 The database is deeply [intertwingled](https://en.wikipedia.org/wiki/Intertwingularity), and there are many different reasons why one row cannot exist without another, aka a row-level dependency.  Dependencies affect the order in which a commit's rows are checked out; without dependency tracking, a row that depends on another row could be checked out before the other, and the checkout would fail.
 
-Row-level dependencies can be analyzed in three different dimensions:  Their type, whether or not they're cyclical, and whether or not they cross repository boundries.
+Dependencies can be analyzed in four dimensions:  Type, relation-level cycles, row-level cycles, and scope across repositories.
 
 I. Dependency Type: Data (Referential) vs Meta (Database Object-based)
 ----------------------------------------------------------------------
 
+### a) Data-level
+
 Referential dependencies occur between "normal" data rows, rows that exist in tables.  A row can depend on another row because its table [foreign keys](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-FK) to another tables (or, technically, another row in the same table).  A row in a commit cannot be checked out unless all rows that it foreign-keys to already exist.
 
+### b) Meta-level
+
 Meta dependencies occur between database objects represented by rows in the meta system catalog.  For example, a *column* depends on the *table* it is in and the column's *type*, all three of which are PostgreSQL database objects.  Database object have a corresponding row in their respective views in the meta system catalog.  Their dependencies are enforced by PostgreSQL's internal object system.
+
+PostgreSQL's [pg_depend](https://www.postgresql.org/docs/current/catalog-pg-depend.html) system catalog tracks meta-level depenencies.
+- The `classid` and `refclassid` columns identifies the object types of the dependant and referenced objects, and these roughly correspond to the views in meta.catalog.  We need a precise matrix of how these map to each other.
+- The `deptype` column identifies the *reason* for the dependency, for example `DEPENDENCY_NORMAL`, `DEPENDENCY_AUTO`, `DEPENDENCY_EXTENSION` etc as described [here](https://www.postgresql.org/docs/current/catalog-pg-depend.html).
 
 II. Relation-level Graph:  Acyclic vs Cyclical
 ----------------------------------------------
@@ -20,11 +28,11 @@ We could simply say that all dependencies are row-level dependencies, but acycli
 
 ### a) Acyclic
 
-Dependencies are acyclic at the relation level when for example it contains only rows in an acyclic schema.  When the schema is acyclic, honoring dependencies is simple because for example we just create all the "order" rows before creating all the "order_line" rows, categorically, and it doesn't matter what order the "order" rows are created in, as long as they're before "order_lines".
+Dependencies are categorically acyclic when for example a commit contains only rows in an acyclic schema.  When the schema is acyclic, honoring dependencies is simple because for example we just create all the "order" rows before creating all the "order_line" rows, categorically, and it doesn't matter what order the "order" rows are created in, as long as they're before "order_lines".
 
 To handle these, pg_delta (for now) performs a [topological sort](https://en.wikipedia.org/wiki/Topological_sorting) of the foreign-key relationships between between all tables that contain rows in the commit.  When one table foreign-keys to another table, this indicates a dependency in the graph topology of the commit.  The topological sort identifies the order in which rows must be created, in order to honor referential integrity.
 
-Meta-rows can be acyclic as well.  Schemas come before tables, views, types, operators, etc.  Columns come after tables and types.  Foreign keys and constraints come after columns.  However there are exceptions, especially around functions and views, and this remains TBD.  Generally, the same approach can be applied for data rows and meta rows, just the source of the graph edges will be different.
+Meta-rows can be acyclic as well.  Schemas come before tables, views, types, operators, etc.  Columns come after tables and types.  Foreign keys and constraints come after columns.  However there are exceptions, especially around functions and views.  We very much need a *matrix* of PostgreSQL object-types and whether or not it is categorically possible for them to generate a dependency on another object-type.  For example a schema will never be dependant on a type, but a table *could* be dependent on a type.  We need this graph.  Generally, the same approach can be applied for data rows and meta rows, just the source of the graph edges will be different.
 
 ### b) Cyclical
 
