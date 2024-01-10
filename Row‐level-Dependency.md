@@ -1,4 +1,6 @@
-The database is deeply [intertwingled](https://en.wikipedia.org/wiki/Intertwingularity), and there are many different reasons why one row cannot exist without another row, aka a row *depends* on another row.  Dependencies can be categorized in various *dimensions*, this document describes them.
+The database is deeply [intertwingled](https://en.wikipedia.org/wiki/Intertwingularity), and there are many different reasons why one row cannot exist without another, aka a row-level dependency.  Dependencies affect the order in which a commit's rows are checked out; without dependency tracking, a row that depends on another row could be checked out before the other, and the checkout would fail.
+
+Row-level dependencies can be analyzed in three different dimensions:  Their type, whether or not they're cyclical, and whether or not they cross repository boundries.
 
 I. Dependency Type: Data (Referential) vs Meta (Database Object-based)
 ----------------------------------------------------------------------
@@ -10,7 +12,7 @@ Meta dependencies occur between database objects represented by rows in the meta
 II. Relation-level Graph:  Acyclic vs Cyclical
 ----------------------------------------------
 
-It would be nice if the database was acyclic, and you could do a topological sort of all depedencies at the relation-level.  However, both data and database objects can potentially contain cyclical dependencies:  A table can foreign-key to another table that foreign-keys back to it, and e.g. a row in meta.function can depend on a row in meta.view and visa versa.
+It would be nice if the database was acyclic, and you could do a topological sort of all depedencies at the relation-level.  However, both table data and meta objects can potentially contain cyclical dependencies:  A table can foreign-key to another table that foreign-keys back to it, and e.g. a row in meta.function can depend on a row in meta.view and visa versa.
 
 Sometimes a commit is acyclic at the relational level, for example when it only contains data rows and the data's schema is acyclic.  When it is, we can manage dependencies categorically, at the relation level.  Other times, they are not and dependencies must be analyzed at the row level.
 
@@ -60,7 +62,6 @@ When a row depends on another row *in the same repository*, it is an "internal" 
 ### b) External
 
 When a row depends on another row *in a different repository*, it creates a repository-level dependency.  The external repository must be checked out in a state that satisfies this repository's dependencies.
-
 
 ### c) Untracked
 
