@@ -1,5 +1,3 @@
-# Commit Data Structure
-
 How do we represent a commit in the database?  The three main categories are full-snapshot, additive and hybrid.
 
 ## 1. Full-Snapshot
