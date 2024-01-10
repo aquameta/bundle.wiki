@@ -26,6 +26,27 @@ To handle these, pg_delta (for now) performs a [topological sort](https://en.wik
 
 when two tables foreign key to each other, it makes a *cycle*, which means no topological order exists at the relation level:  Either table could depend on a row in the other table.  In this case, dependencies must be analyzed at the row-level rather than the relation level.  This is significantly slower because the topological graph contains *rows* rather than *relations*.
 
+Performing a row-level topological sort means making a node for every row_id and an edge for every row that it depends on.  When the row is a table-data row, edges are determined by looking at the foreign keys of the row's table.  When the row is a meta row, its dependencies are expressed in the [pg_depend](https://www.postgresql.org/docs/current/catalog-pg-depend.html) view in PostgreSQL's pg_catalog.
+
+
+### c) Row-level Cycles
+
+It is believed (but not confirmed) that PostgreSQL can contain cyclical dependencies even at the row-level.  When two tables foreign-key to each other, it is impossible to create a row-level cycle using only INSERT because both interdependencies would fail when the rows are being created.  However, two rows could be created in an independent state and then updated to depend on each other.  Also, it is possible to disable database constraints in order to create cyclical dependencies.
+
+In this case, there are a few remaining options for table data rows:
+
+#### Deferrable Foreign Keys
+
+When foreign keys are created as [deferrable](), their constraints are not enforced until the transaction is committed.  In this case, they can simply be inserted in any order and as long as their constraints are satisfied at at the end of the transaction, the transaction will succeed.
+
+#### Updates
+
+If keys are not deferrable, we can potentially analyze the constraints and insert the interdependent rows in a state that does not violate constraints, and then once they are created, update them to match the rows in the commit.
+
+#### Disabling Constraints
+
+As a last-ditch effort, we can disable constraints on the database and just create the data as it exists in the commit.  This requires superuser privileges and assumes that the commit isn't corrupted, and could generally lead to all manner of mayhem and probably should be avoided.
+
 
 III. Dependency Location: Internal, External, Untracked
 -------------------------------------------------------
