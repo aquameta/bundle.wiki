@@ -1,6 +1,6 @@
 The database is deeply [intertwingled](https://en.wikipedia.org/wiki/Intertwingularity), and there are many different reasons why one row cannot exist without another, aka a row-level dependency.  Dependencies affect the order in which a commit's rows are checked out; without dependency tracking, a row that depends on another row could be checked out before the other, and the checkout would fail.
 
-Dependencies can be analyzed in four dimensions:  Type, relation-level cycles, row-level cycles, and scope across repositories.
+Dependencies can be analyzed in four dimensions:  Type, categorical cycles, row-level cycles, and scope across repositories.
 
 I. Dependency Type: Data (Referential) vs Meta (Database Object-based)
 ----------------------------------------------------------------------
@@ -17,8 +17,8 @@ PostgreSQL's [pg_depend](https://www.postgresql.org/docs/current/catalog-pg-depe
 - The `classid` and `refclassid` columns identifies the object types of the dependant and referenced objects, and these roughly correspond to the views in meta.catalog.  We need a precise matrix of how these map to each other.
 - The `deptype` column identifies the *reason* for the dependency, for example `DEPENDENCY_NORMAL`, `DEPENDENCY_AUTO`, `DEPENDENCY_EXTENSION` etc as described [here](https://www.postgresql.org/docs/current/catalog-pg-depend.html).
 
-II. Relation-level Graph:  Acyclic vs Cyclical
-----------------------------------------------
+II. Categorical Cycles
+----------------------
 
 It would be nice if the database was acyclic, and you could do a topological sort of all depedencies at the relation-level.  However, both table data and meta objects can potentially contain cyclical dependencies:  A table can foreign-key to another table that foreign-keys back to it, and e.g. a row in meta.function can depend on a row in meta.view and visa versa.
 
@@ -41,7 +41,12 @@ when two tables foreign key to each other, it makes a *cycle*, which means no to
 Performing a row-level topological sort means making a node for every row_id and an edge for every row that it depends on.  When the row is a table-data row, edges are determined by looking at the foreign keys of the row's table.  When the row is a meta row, its dependencies are expressed in the [pg_depend](https://www.postgresql.org/docs/current/catalog-pg-depend.html) view in PostgreSQL's pg_catalog.
 
 
-### c) Row-level Cycles
+III. Row-level Cycles
+---------------------
+
+When categorical cycles exist, dependencies have to be analyzed at the row level.
+
+### a) Data cycles
 
 PostgreSQL can contain cyclical dependencies even at the row-level.  When two tables foreign-key to each other, it is impossible to create a row-level cycle using only INSERT because both interdependencies would fail when the rows are being created.  However, two rows could be created in an independent state and then updated to depend on each other.  Also, it is possible to disable database constraints in order to create cyclical dependencies.
 
@@ -59,6 +64,9 @@ If keys are not deferrable, we can potentially analyze the constraints and inser
 
 As a last-ditch effort, we can disable constraints on the database and just create the data as it exists in the commit.  This requires superuser privileges and assumes that the commit isn't corrupted, and could generally lead to all manner of mayhem and probably should be avoided.
 
+### b) Meta cycles
+
+Do they exist?  Are two database *objects* ever interdependent?  I suspect no, but haven't found much good information on this yet.
 
 III. Dependency Location: Internal, External, Untracked
 -------------------------------------------------------
