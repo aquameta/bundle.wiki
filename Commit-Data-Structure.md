@@ -30,7 +30,11 @@ So now we have the *contents* of the commit, but still need to compute it's orde
 
 So, dep_sequence needs to be some kind of sequence that can be added to indefinitely without having to re-number previous elements.  An integer sequence wouldn't work, maybe gank some ideas from geohashing, or use a linked list.
 
-This is getting fairly complex.  Might be best to just bail on the whole thing and use full-snapshot commits at least for now.
+This is getting fairly complex.  Alternate ideas:
+- Just bail on the whole thing and use full-snapshot commits, that contain the entire dep_sequence
+- Compute dep_sequnce at checkout-time instead of at commit-time, so that once we have all the rows in the commit (which is plenty complex just on it's own), we recompute dep_sequence.  This doesn't work for meta rows because they aren't yet in pg_depend.  For table data, dep_sequence could be computed by inspecting the rows, but it would be crazy complex.
+- Middle-ground:  Rows are full snapshot, but field changes are additive!  This actually might be kinda elegant and nice.
+
 
 
 ## 3. Hybrid/User-Controlled
