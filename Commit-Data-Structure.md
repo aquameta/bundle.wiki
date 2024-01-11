@@ -1,12 +1,22 @@
-How do we represent a commit in the database?  Literal values are of course hashed and stored in the blob table, but beyond that, how are they represented?  The three main approaches are full-snapshot, additive and hybrid.
+This page discusses design decisions around a repository's data structures.
 
-## 1. Full-Snapshot
+## 1. Literal Value Storage
+
+Field values are hashed and stored in the blob table.  This saves space because the same literal value never needs to be stored twice.
+
+This could be optimized further, however.  For large values that contain many small changes, it could be useful to employ a chunking strategy.  TBD.
+
+## 2. Full-Snapshot vs Delta-based Commits
+
+When a new commit is created, what is stored in the database?  The two main options are a) store a full snapshot of the commit's rows and fields, or b) store only a delta, what changed since the previous commit.  Here is a description of each approach and their advantages and disadvantages.
+
+### a) Full-Snapshot
 
 A commit is a *full snapshot* of every tracked row in the repository at commit-time.
 
 This approach is architecturally simple and fast to checkout, because there isn't much logic, simply recreate all the rows as they were committed.  However, it can be potentially extremely inefficient, depending on the frequency of commits and the number of changes each commit contains.  If, for example, a repository contains thousands of rows, but just a few of those rows are being changed per-commit, making a copy of thousands of rows upon each commit contains a lot of duplication, and requires a lot of disk IO, and most of this information is already in the repository.
 
-## 2. Additive/Delta-based
+### b) Additive/Delta-based
 
 Each commit records the *difference* between it and its parent.
 
@@ -35,8 +45,6 @@ This is getting fairly complex.  Alternate ideas:
 - Compute dep_sequnce at checkout-time instead of at commit-time, so that once we have all the rows in the commit (which is plenty complex just on it's own), we recompute dep_sequence.  This doesn't work for meta rows because they aren't yet in pg_depend.  For table data, dep_sequence could be computed by inspecting the rows, but it would be crazy complex.
 - Middle-ground:  Rows are full snapshot, but field changes are additive!  This actually might be kinda elegant and nice.
 
-
-
-## 3. Hybrid/User-Controlled
+### c) Hybrid/User-Controlled
 
 Each commit can either be full-snapshot or additive.  Let the user decide, potentially?  Periodic full-snapshots are nice because every time one is created, it can essentially act as the root commit for checkout, it's a milestone and there's no need to look further back in history.
