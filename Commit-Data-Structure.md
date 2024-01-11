@@ -22,6 +22,17 @@ The commit's contents are reconstructured for checkout as follows:
 
 So now we have the *contents* of the commit, but still need to compute it's order.   How?
 
+1. The first commit only contains new added rows, so its dep_sequence as compute is correct and complete.
+2. Subsequent commits will need to interject their changes into the previous commit's dep_sequence:
+  -  new rows are inserted with a dep_sequence that fits with previous rows
+  - field changes can affect dep_sequence, if they change any foreign-keys or are in a cyclical meta row
+  - rows deleted don't affect dep_sequence (unless we use a linked list!), they just disappear
+
+So, dep_sequence needs to be some kind of sequence that can be added to indefinitely without having to re-number previous elements.  An integer sequence wouldn't work, maybe gank some ideas from geohashing, or use a linked list.
+
+This is getting fairly complex.  Might be best to just bail on the whole thing and use full-snapshot commits at least for now.
+
+
 ## 3. Hybrid/User-Controlled
 
 Each commit can either be full-snapshot or additive.  Let the user decide, potentially?  Periodic full-snapshots are nice because every time one is created, it can essentially act as the root commit for checkout, it's a milestone and there's no need to look further back in history.
