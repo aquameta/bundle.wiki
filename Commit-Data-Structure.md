@@ -109,7 +109,108 @@ There is still some potential refinements of this idea.  It just seems so wastef
 
 Another thing that could be looked at in this space not using a single row per-row_id in the commit.  It wouldn't be so horrible to record the entire row manifest if it was just a huge array or data structure that could be inserted as a single row.  I think this is the next place to investigate.
 
-### d) Other Ideas
+### d) Abandon Rows
+
+The root of the performance issues here is that we're writing a commit_row for every row in the
+repository.  What if we didn't?
+
+A commit is a single row in the commit table, that contains a jsonb object with the full manifest of
+the repository, except of course literal values which remain over in blob.  This would be *so* much
+faster to create, and would probably have minimal impact on status.  To capture *content* we could
+record rows as a tree following the row_id naming tree:
+
+*schema -> relation -> rows (pk_values) -> fields*
+
+```
+{
+    "shakespeare": {
+        "chapter": {
+            "pk_columns": ['a','b'],
+            "rows": {
+            }
+        },
+        "character": {
+        },
+        "character_work": {
+        }
+    },
+    "widget": {
+        "widget": {
+            "pk_columns": ['id'],
+            rows: {
+                "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c": {
+                    "id": "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c",
+                    "name": "\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+                    "css": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+                    "post_js": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+                    "help": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
+                },
+                "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c": {
+                    "id": "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c",
+                    "name": "\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+                    "css": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+                    "post_js": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+                    "help": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
+                }
+            }
+        }
+    }
+}
+```
+
+This is nice and simple and probably easy and fast to query, but it doesn't retain dep_sequence.
+Where does dep_sequence go?  We could record it on the row somehow?  Also, using pk as a key is
+problematic because those should be arrays (for compound keys), but you can't use a json array as a
+key. So they could be strings that are cast from a PostgreSQL `array['a','b']::text` but that's not
+exactly pretty.
+
+We could do additive at the json level.  This is neat:
+[jsonb_diff](https://stackoverflow.com/questions/36041784/postgresql-compare-two-jsonb-objects).
+
+
+Or record commits as an array of rows, where dep_sequence is expressed by array order.
+
+```json
+[
+    {
+        schema_name: 'widget',
+        relation_name: 'widget',
+        pk_column_names: ['id'],
+        pk_values: ['018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c'],
+        fields: {
+            "id": "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c",
+            "name": "\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+            "css": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+            "post_js": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+            "help": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
+        }
+    },
+    {
+        schema_name: 'widget',
+        relation_name: 'widget',
+        pk_column_names: ['id'],
+        pk_values: ['018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c'],
+        fields: {
+            "id": "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c",
+            "name": "\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+            "css": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+            "post_js": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+            "help": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
+        }
+    },
+    ...
+]
+```
+
+One of these json objects is written for every commit, which is then just a single row insert
+(albeit a big one) instead of one per row x field!  Which in retrospect is just so inefficient I
+can't believe it.
+
+The big open question is, can this be queried quickly?  Jsonb is awesome, pretty sure the answer
+will be a heck yes.
+
+
+### e) Other Ideas
 
 1. Compute dep_sequnce at checkout-time instead of at commit-time, so that once we have all the rows in the commit (which is plenty complex just on it's own), we recompute dep_sequence.  This doesn't work for meta rows because they aren't yet in pg_depend.  For table data, dep_sequence could be computed by inspecting the rows, but it would be crazy complex.
 
