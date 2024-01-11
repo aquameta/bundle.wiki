@@ -1,4 +1,4 @@
-How do we represent a commit in the database?  The three main categories are full-snapshot, additive and hybrid.
+How do we represent a commit in the database?  Literal values are of course hashed and stored in the blob table, but beyond that, how are they represented?  The three main approaches are full-snapshot, additive and hybrid.
 
 ## 1. Full-Snapshot
 
@@ -8,10 +8,20 @@ This approach is architecturally simple and fast to checkout, because there isn'
 
 ## 2. Additive/Delta-based
 
-Each commit contains the *difference* between it and its parent.
+Each commit records the *difference* between it and its parent.
 
-With this approach, commit size varies based on the size of the *change* rather than the size of the repository as a whole.  Commits are faster to create, because they're only capturing change rather than full-state, which means they also take up less disk space.  However this architecture is significantly more complex than simply taking a full snapshot.  It also is potentially slower on checkout, because rather than having a full snapshot of the commit's rows, it must be constructed by aggregating the changes in its ancestry, basically replaying every change since the beginning of time.
+With this approach, commit size varies based on the size of the *change* rather than the size of the commit as a whole.  Commits are faster to create, because they're only capturing change rather than full-state, which means they also take up less disk space.  However this architecture is significantly more complex than simply taking a full snapshot.  It also is potentially slower on checkout, because rather than having a full snapshot of the commit's rows, it must be constructed by aggregating the changes in its ancestry, basically replaying every change since the beginning of time.
+
+Commits also need to record the *sequence* in which rows should be checked out, to honor dependencies.  However, since additive commits only record what changed, not the entire commit, there needs to be something fancy here.  TBD.
+
+The commit's contents are reconstructured for checkout as follows:
+
+1. Builds a commit ancestry chain beginning with the commit to be checked out, and traversing each commit's parent_id until it reaches the trunk commit or a "full snapshot" commit.
+2. Aggregate all rows created at every level of the ancestry chain, except rows that were deleted by a more recent commit.  These are the rows that are in the commit.
+3. Reconstruct the fields on these rows by taking the most recent commit_field_change.  Some figuring still to do here.
+
+So now we have the *contents* of the commit, but still need to compute it's order.   How?
 
 ## 3. Hybrid/User-Controlled
 
-Each commit can either be full-snapshot or additive.  Let the user decide, potentially?
+Each commit can either be full-snapshot or additive.  Let the user decide, potentially?  Periodic full-snapshots are nice because every time one is created, it can essentially act as the root commit for checkout, it's a milestone and there's no need to look further back in history.
