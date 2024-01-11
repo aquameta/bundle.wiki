@@ -109,7 +109,7 @@ There is still some potential refinements of this idea.  It just seems so wastef
 
 Another thing that could be looked at in this space not using a single row per-row_id in the commit.  It wouldn't be so horrible to record the entire row manifest if it was just a huge array or data structure that could be inserted as a single row.  I think this is the next place to investigate.
 
-### d) Abandon Rows
+### d) Abandon Rows, Embrace JSONB
 
 The root of the performance issues here is that we're writing a commit_row for every row in the
 repository.  What if we didn't?
@@ -120,6 +120,8 @@ faster to create, and would probably have minimal impact on status.  To capture 
 record rows as a tree following the row_id naming tree:
 
 *schema -> relation -> rows (pk_values) -> fields*
+
+#### Nested JSONB
 
 ```json
 {
@@ -137,20 +139,20 @@ record rows as a tree following the row_id naming tree:
     "widget": {
         "widget": {
             "pk_columns": ["id"],
-            rows: {
+            "rows": {
                 "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c": {
                     "id": "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c",
-                    "name": "\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
-                    "css": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-                    "post_js": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-                    "help": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
+                    "name": "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+                    "css": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+                    "post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+                    "help": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
                 },
                 "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c": {
                     "id": "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c",
-                    "name": "\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
-                    "css": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-                    "post_js": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-                    "help": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
+                    "name": "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+                    "css": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+                    "post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+                    "help": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
                 }
             }
         }
@@ -164,6 +166,8 @@ problematic because those should be arrays (for compound keys), but you can't us
 key. So they could be strings that are cast from a PostgreSQL `array['a','b']::text` but that's not
 exactly pretty.
 
+#### Flat Per-Row JSONB
+
 Or record commits as an array of rows, where dep_sequence is expressed by array order.
 
 ```json
@@ -175,10 +179,10 @@ Or record commits as an array of rows, where dep_sequence is expressed by array 
         "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
         "fields": {
             "id": "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c",
-            "name": "\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
-            "css": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-            "post_js": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-            "help": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
+            "name": "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+            "css": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+            "post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+            "help": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
         }
     },
     {
@@ -188,10 +192,10 @@ Or record commits as an array of rows, where dep_sequence is expressed by array 
         "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
         "fields": {
             "id": "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c",
-            "name": "\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
-            "css": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-            "post_js": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-            "help": "\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
+            "name": "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+            "css": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+            "post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+            "help": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
         }
     },
     ...
