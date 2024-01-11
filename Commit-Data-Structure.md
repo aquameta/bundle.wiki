@@ -103,6 +103,12 @@ total 18012
 -rw-r--r-- 1 postgres postgres 11598468 Dec  3 18:21 rowset_row_field.csv
 ```
 
+This approach is correct, or at least headed in the right direction.  Field changes need to be additive, for sure.  Recording dep_sequence per-commit is very challenging to get right in an additive way, and unless it is additive, we have to record the sequence of every row_id anyway, which means we already have to save every row_id, so might as well record the entire row_id manifest.
+
+There is still some potential refinements of this idea.  It just seems so wasteful to record the entire row_id manifest for every commit, when it only changed slightly.  If it wasn't for dep_sequence, it would be fairly easy to do rows in an additive way as well, but the combination of the two makes things pretty rough.
+
+Another thing that could be looked at in this space not using a single row per-row_id in the commit.  It wouldn't be so horrible to record the entire row manifest if it was just a huge array or data structure that could be inserted as a single row.  I think this is the next place to investigate.
+
 ### d) Other Ideas
 
 1. Compute dep_sequnce at checkout-time instead of at commit-time, so that once we have all the rows in the commit (which is plenty complex just on it's own), we recompute dep_sequence.  This doesn't work for meta rows because they aren't yet in pg_depend.  For table data, dep_sequence could be computed by inspecting the rows, but it would be crazy complex.
