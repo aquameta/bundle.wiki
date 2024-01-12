@@ -23,6 +23,8 @@ This diverges from git behavior around staging, but I don't know a way around it
 
 Another important point here is that whenever a row has an external dependency, it's *required* that that dependency be unchanged from it's commit (which will be a dependency of the repository), or this could screw up dependency ordering as well.
 
+Conclusion:  Stage by reference, not by value.
+
 IV. Commit: Full-Snapshot vs Additive
 -------------------------------------
 
