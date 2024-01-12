@@ -115,19 +115,22 @@ The root of the performance issues here is that we're writing a commit_row for e
 repository.  What if we didn't?
 
 A commit is a single row in the commit table, that contains a jsonb object with the full manifest of
-the repository, except of course literal values which remain over in blob.  This would be *so* much
-faster to create, and would probably have minimal impact on status.  To capture *content* we could
-record rows as a tree following the row_id naming tree:
+the repository, and field value hashes which hash over blob.  This would be *so* much
+faster to create, and would probably have minimal impact on status.
 
-*schema -> relation -> rows (pk_values) -> fields*
+What is the structure of the JSON manifest?
+
 
 #### Nested JSONB
+
+*schema -> relation -> rows -> fields*
+
 
 ```json
 {
     "shakespeare": {
         "chapter": {
-            "pk_columns": ["a","b"],
+            "pk_column_names": ["a","b"],
             "rows": {
             }
         },
@@ -136,39 +139,44 @@ record rows as a tree following the row_id naming tree:
         "character_work": {
         }
     },
+
     "widget": {
         "widget": {
-            "pk_columns": ["id"],
-            "rows": {
-                "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c": {
-                    "id": "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c",
-                    "name": "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
-                    "css": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-                    "post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-                    "help": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
+            "pk_column_names": ["id"],
+            "rows": [
+                {
+                    "pk_values": [ "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c" ],
+                    "dep_sequence": 1,
+                    "field_hashes": {
+                        "id": "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+                        "name": "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+                        "css": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+                        "post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+                        "help": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
+                    }
                 },
-                "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c": {
-                    "id": "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c",
-                    "name": "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
-                    "css": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-                    "post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-                    "help": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
-                }
+                {
+                    "pk_values": [ "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c" ],
+                    "dep_sequence": 27,
+                    "field_hashes": {
+                        "id": "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+                        "name": "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+                        "css": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+                        "post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+                        "help": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
+                    }
+                },
             }
         }
     }
 }
 ```
 
-This is nice and simple and probably easy and fast to query, but it doesn't retain dep_sequence.
-Where does dep_sequence go?  We could record it on the row somehow?  Also, using pk as a key is
-problematic because those should be arrays (for compound keys), but you can't use a json array as a
-key. So they could be strings that are cast from a PostgreSQL `array['a','b']::text` but that's not
-exactly pretty.
 
 #### Flat Per-Row JSONB
 
-Or record commits as an array of rows, where dep_sequence is expressed by array order.
+Record commits as an array of rows.  Record dep_sequence as a literal integer, rather than by array
+order.  Seems easier to work with.
 
 ```json
 [
@@ -177,12 +185,13 @@ Or record commits as an array of rows, where dep_sequence is expressed by array 
         "relation_name": "widget",
         "pk_column_names": ["id"],
         "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
-        "fields": {
-            "id": "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c",
-            "name": "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
-            "css": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+        "dep_sequence": 19,
+        "columns": {
+            "id":      "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+            "name":    "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+            "css":     "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
             "post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-            "help": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
+            "help":    "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
         }
     },
     {
@@ -190,12 +199,13 @@ Or record commits as an array of rows, where dep_sequence is expressed by array 
         "relation_name": "widget",
         "pk_column_names": ["id"],
         "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
-        "fields": {
-            "id": "018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c",
-            "name": "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
-            "css": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+        "dep_sequence": 2,
+        "columns": {
+            "id":      "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+            "name":    "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+            "css":     "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
             "post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-            "help": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
+            "help":    "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
         }
     },
     ...
@@ -203,17 +213,19 @@ Or record commits as an array of rows, where dep_sequence is expressed by array 
 ```
 
 One of these json objects is written for every commit, which is then just a single row insert
-(albeit a big one) instead of one per row x field!  Which in retrospect is just so inefficient I
-can't believe it.
+(albeit a big one) instead of one row per commit_row per commit_field!  Which in retrospect is just
+so inefficient I can't believe it.
 
-The big open question is, can this be queried quickly?  Jsonb is awesome, pretty sure the answer
-will be a heck yes.
+Thoughts:
 
-We could do additive at the json level.  This is neat:
-[jsonb_diff](https://stackoverflow.com/questions/36041784/postgresql-compare-two-jsonb-objects).
-Probably not that necessary though.  It's just one field, writing a few k per commit is not a big
-deal.
-
+- Can this be queried quickly?  Jsonb is awesome, pretty sure the answer will be a heck yes.
+- We could do additive at the json level.  This is neat:
+  [jsonb_diff](https://stackoverflow.com/questions/36041784/postgresql-compare-two-jsonb-objects).
+  Probably not that necessary though.  It's just one field, writing a few k per commit is not a big
+  deal.
+- How is this exported to disk?  The .csv approach is I guess fine if we must, but reading about git
+  internals, there's a very tempting avenue to just export to a git repository and hijack their blob
+  store.
 
 
 ### e) Other Ideas
