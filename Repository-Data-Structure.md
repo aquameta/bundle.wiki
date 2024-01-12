@@ -8,7 +8,22 @@ Field values are hashed and stored in the blob table.  The idea is that this sav
 
 It also is sub-optimal when the database contains large values (say a huge source-code file) that contain many small changes.  There's room for improvement by looking into chunking and/or diffing.  Both incur a complexity and performance cost but could potentially save on disk space.
 
-II. Commit: Full-Snapshot vs Additive
+II. Tracking
+------------
+
+
+
+III. Stage
+----------
+Do we stage literal values, or keep the literal value in the db and just stage the fact that something has changed?
+
+The answer is b.  We can't stage values because dependency sequencing needs to happen in the live database, so what is in the db needs to be exactly what goes into the commit.  So the stage doesn't contain any values, just a notation that when you commit, whatever value is in the database will be flagged for inclusion in the commit.
+
+This diverges from git behavior around staging, but I don't know a way around it.
+
+Another important point here is that whenever a row has an external dependency, it's *required* that that dependency be unchanged from it's commit (which will be a dependency of the repository), or this could screw up dependency ordering as well.
+
+IV. Commit: Full-Snapshot vs Additive
 -------------------------------------
 
 When a new commit is created, what is stored in the database?  The two main options are a) store a full snapshot of the commit's rows and fields, or b) store only a delta, what changed since the previous commit.  Here is a description of each approach and their advantages and disadvantages.
