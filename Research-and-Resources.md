@@ -1,6 +1,6 @@
 References
 ==========
-- [JSONB Cheatsheet](https://dev.to/ftisiot/postgresqlr-jsonb-cheatsheet-complete-fast-lookup-guide-2o2m) - ([image](https://cdn.sanity.io/images/sczeoy4w/production/c228518b0c2d62766ec0805f09517b493f3366b8-1272x898.png)]
+- [JSONB Cheatsheet](https://dev.to/ftisiot/postgresqlr-jsonb-cheatsheet-complete-fast-lookup-guide-2o2m) - ([image](https://cdn.sanity.io/images/sczeoy4w/production/c228518b0c2d62766ec0805f09517b493f3366b8-1272x898.png))
 
 JSONB Performance
 =================
