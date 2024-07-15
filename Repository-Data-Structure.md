@@ -244,6 +244,7 @@ Thoughts:
   internals, there's a very tempting avenue to just export to a git repository and hijack their blob
   store.
 
+I'm settled on jsonb, which reimagines pretty much everything in this document.  Moving this train of thought over to [[JSONB Repository]].
 
 ### e) Other Ideas
 
