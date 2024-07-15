@@ -32,44 +32,43 @@ followed by the contents of the commit, an array of rows.  Each row object has k
 
 Example:
 
-```
+```json
 {
-	"commit_time": 
+    "commit_time": 
     "message": "First commit",
     "author_name": "Joe User",
     "author_email" "joe@example.com",
 
     "contents":
-		{
-			"schema_name": "widget",
-			"relation_name": "widget",
-			"pk_column_names": ["id"],
-			"pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
-			"dep_sequence": 19,
-			"columns": {
-				"id":      "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
-				"name":    "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
-				"css":     "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-				"post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-				"help":    "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
-			}
-		},
-		{
-			"schema_name": "widget",
-			"relation_name": "widget",
-			"pk_column_names": ["id"],
-			"pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
-			"dep_sequence": 2,
-			"columns": {
-				"id":      "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
-				"name":    "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
-				"css":     "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-				"post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
-				"help":    "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
-			}
-		}
-	]
-
+        {
+            "schema_name": "widget",
+            "relation_name": "widget",
+            "pk_column_names": ["id"],
+            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
+            "dep_sequence": 19,
+            "columns": {
+                "id":      "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+                "name":    "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+                "css":     "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+                "post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+                "help":    "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
+            }
+        },
+        {
+            "schema_name": "widget",
+            "relation_name": "widget",
+            "pk_column_names": ["id"],
+            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
+            "dep_sequence": 2,
+            "columns": {
+                "id":      "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+                "name":    "\\xf0e4c2f76c58916ec258f246851bea091d14d4247a2fc3e18694461b1816e13b",
+                "css":     "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+                "post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+                "help":    "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
+            }
+        }
+    ]
 }
 ```
 
