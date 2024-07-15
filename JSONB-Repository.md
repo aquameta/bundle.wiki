@@ -34,12 +34,12 @@ Example:
 
 ```json
 {
-    "commit_time": 
+    "commit_time": "2024-07-14 14:22:00",
     "message": "First commit",
     "author_name": "Joe User",
     "author_email" "joe@example.com",
 
-    "contents":
+    "contents": [
         {
             "schema_name": "widget",
             "relation_name": "widget",
