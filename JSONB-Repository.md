@@ -77,3 +77,17 @@ Repository Data Structure
 -------------------------
 
 ...
+
+
+
+
+Row Life Cycle
+--------------
+Previously delta would create a `tracked_row_added` when a row was tracked, `stage_row_added` when a row was staged, and `commit_row` for each commit, plus rows for every field of every row.  The switch to JSON for performance means that the entire life cycle of a row from track to commit needs to be done within the commit's `jsonb` manifest, so that potentially thousands of rows can be tracked without having to create thousands of rows in the database that track them.
+
+So!  That means that when building up a commit, we are actually building the commit manifest incrementally through staging, so that when it comes time to commit, delta just turns the stage into the next commit with a (ideally almost instant) modification to make the stage the new HEAD commit.
+
+That's the goal.  How do we do it?  Ideas:
+
+- Add `tracked_rows_added` and `stage_rows` columns (type `jsonb`) on the repository table that will contain all staged rows.  It could default to the previous (HEAD) commit's manifest and then just be incrementally modified, or alternately it could be just the rows that have been staged, so that the next commit is the staged rows PLUS the previous commit's manifest.  On commit, empty the stage_rows object and create a new row in the `commit` table.
+- Create a new row in the `commit` table the first time a row is staged, then have it be flagged as a candidate commit with a `candidate` boolean.  When there's a commit, just set the flag to false and set parent_id, and it's instantly a new commit.
