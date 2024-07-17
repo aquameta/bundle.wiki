@@ -9,13 +9,13 @@ So, I'm starting a new branch that handles things totally differently -- it stor
 Data Structures
 ===============
 
-## `repository` Table
+## `delta.repository` Table
 
-The `delta.repository` contains all repositories.
+The `delta.repository` table contains all repositories.
 
 ### metadata columns
 
-- `name (text)
+- `name` (text)
 - `head_commit_id` (uuid)
 - `checkout_commit_id` (uuid)
 - `tracked_rows` (jsonb) - contains any rows that have recently been added to the repository, before they are staged  
@@ -90,23 +90,23 @@ Example:
             "relation_name": "widget",
             "pk_column_names": ["id"],
             "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
-            "column_name": "post_js"
-            "value_hash": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+            "column_name": "post_js",
+            "value_hash": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
         },
         {
             "schema_name": "widget",
             "relation_name": "widget",
             "pk_column_names": ["id"],
             "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
-            "column_name": "css"
-            "value_hash": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+            "column_name": "css",
+            "value_hash": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
         }
     ]
 }
 ```
 
 
-## `commit` Table
+## `delta.commit` Table
 
 ### `parent_id` column (uuid)
 
@@ -124,12 +124,12 @@ Describes the contents of the commit, and contains the following root-level keys
 - `message`
 - `author_name`
 - `author_email`
-    - `contents[]`
+- `contents[]` - array of objects with keys:
     - `schema_name`
     - `relation_name`
     - `pk_column_names[]`
     - `pk_values[]`
-    - `columns{}`
+    - `columns{}` - object containing keys matching column names, value is a sha256 hash of the field's database value
         - *column_name*: *field_value_hash*
         - e.g.`"post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"`
 
