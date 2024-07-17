@@ -9,17 +9,19 @@ So, I'm starting a new branch that handles things totally differently -- it stor
 Data Structures
 ===============
 
-## Repository
+## `repository` Table
 
-The `delta.repository` table contains all repositories.  Each repository has columns:
+The `delta.repository` contains all repositories.
 
-- name
-- head_commit_id
-- checkout_commit_id
-- tracked_rows (jsonb) - contains any rows that have recently been added to the repository, before they are staged  
-- stage (jsonb) - contains the set of changes to be applied to the HEAD commit (referenced by `head_commit_id`) on the next commit.
+### metadata columns
 
-### `repository.tracked_rows` column
+- `name (text)
+- `head_commit_id` (uuid)
+- `checkout_commit_id` (uuid)
+- `tracked_rows` (jsonb) - contains any rows that have recently been added to the repository, before they are staged  
+- `stage` (jsonb) - contains the set of changes to be applied to the HEAD commit (referenced by `head_commit_id`) on the next commit.
+
+### `repository.tracked_rows` column (jsonb)
 
 An array of `row_id`s, cast to json via `row_id::jsonb`:
 
@@ -40,9 +42,9 @@ An array of `row_id`s, cast to json via `row_id::jsonb`:
 ]
 ```
 
-### `repository.stage` column
+### `repository.stage` column (jsonb)
 
-Changes to the current HEAD commit, with three sections:
+Contains changes between the current HEAD commit (`repository.head_commit_id`) and the live database, that *will* be included in the next `commit()`.  The json object has three root keys:
 
 - rows_added - `(meta.row_id::jsonb)[]`
 - rows_deleted - `(meta.row_id::jsonb)[]`
@@ -53,21 +55,6 @@ Example:
 ```json
 {
     "rows_added": [
-        {
-            "schema_name": "widget",
-            "relation_name": "widget",
-            "pk_column_names": ["id"],
-            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
-        },
-        {
-            "schema_name": "widget",
-            "relation_name": "widget",
-            "pk_column_names": ["id"],
-            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
-        }
-    ],
-
-    "rows_deleted": [
         {
             "schema_name": "widget",
             "relation_name": "widget",
@@ -119,28 +106,32 @@ Example:
 ```
 
 
-## Commit
+## `commit` Table
 
-A JSOB commit is stored in the commit row's manifest column, and contains all information about the commit, except for commit_id and parent_commit_id, which are stored in the commit row's columns "id" and "parent_id".  It begins with a metadata section with keys:
+### `parent_id` column (uuid)
 
-- commit_time
-- message
-- author_name
-- author_email
+References the previous commit, or is null if the row is the first commit to the repository.
 
-followed by the contents of the commit, an array of rows.  Each row object has keys:
+### `merge_parent_id` column (uuid)
 
-### row_id
+If this commit is a merge, references the second commit that is being merged with the `parent_id` commit.
 
-- schema_name
-- relation_name
-- pk_column_names[]
-- pk_values[]
+### `manifest` column (jsonb)
 
-### column hashes
+Describes the contents of the commit, and contains the following root-level keys:
 
-- "*column name*": "*field_value_hash*"
-- e.g. "post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+- `commit_time`
+- `message`
+- `author_name`
+- `author_email`
+- `contents[]`
+-- `schema_name`
+-- `relation_name`
+-- `pk_column_names[]`
+-- `pk_values[]`
+-- `columns{}`
+--- *column_name*: *field_value_hash*
+--- e.g.`"post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"`
 
 Example:
 
