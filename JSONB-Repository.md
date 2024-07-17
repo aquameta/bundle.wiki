@@ -124,14 +124,14 @@ Describes the contents of the commit, and contains the following root-level keys
 - `message`
 - `author_name`
 - `author_email`
-- `contents[]`
--- `schema_name`
--- `relation_name`
--- `pk_column_names[]`
--- `pk_values[]`
--- `columns{}`
---- *column_name*: *field_value_hash*
---- e.g.`"post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"`
+    - `contents[]`
+    - `schema_name`
+    - `relation_name`
+    - `pk_column_names[]`
+    - `pk_values[]`
+    - `columns{}`
+        - *column_name*: *field_value_hash*
+        - e.g.`"post_js": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"`
 
 Example:
 
