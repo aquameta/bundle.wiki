@@ -1,5 +1,5 @@
 Why JSONB?
-----------
+==========
 
 The initial approach with pg_delta was to model the entire repository, track, stage and commit pipeline as relational data.  This approach works functionally, but has a drawback:  Performance.  Each commit contains rows, which contains fields, which reference blob literal values.  If the repository data structure is modeled relationally, a row has to be inserted into the database every time you track, stage and commit -- not just a row for every row in the commit, but a row for every field of every row in the commit.  A table that has 10 columns and 100 rows would need to insert 100 rows for every row, plus 100 x 10 = 1000 rows for every field.  Inserting this many rows is a hard bottleneck on performance and pg_delta will never be fast unless we change approaches.
 
@@ -7,7 +7,7 @@ So, I'm starting a new branch that handles things totally differently -- it stor
 
 
 Data Structures
----------------
+===============
 
 ## Repository
 
