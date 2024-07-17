@@ -7,6 +7,20 @@ So, I'm starting a new branch that handles things totally differently -- it uses
 
 A repository is still a table that has normal relational data in it.  However, each commit contains a `jsonb` *manifest* column, which contains all the details of the commit.  One big change is that a commit record is created *before* commit.  Even when we're tracking and staging rows, we're building up this jsonb object incrementally.  A commit simply renames the stage section of the manifest object to the commit section.  At least that's the idea.
 
+
+Row Life Cycle
+--------------
+
+Previously delta would create a `tracked_row_added` when a row was tracked, `stage_row_added` when a row was staged, and `commit_row` for each commit, plus rows for every field of every row.  The switch to JSON for performance means that the entire life cycle of a row from track to commit needs to be done within the commit's `jsonb` manifest, so that potentially thousands of rows can be tracked without having to create thousands of rows in the database that track them.
+
+So!  That means that when building up a commit, we are actually building the commit manifest incrementally through staging, so that when it comes time to commit, delta just turns the stage into the next commit with a (ideally almost instant) modification to make the stage the new HEAD commit.
+
+That's the goal.  How do we do it?  Ideas:
+
+- Add `tracked_rows_added` and `stage_rows` columns (type `jsonb`) on the repository table that will contain all staged rows.  It could default to the previous (HEAD) commit's manifest and then just be incrementally modified, or alternately it could be just the rows that have been staged, so that the next commit is the staged rows PLUS the previous commit's manifest.  On commit, empty the stage_rows object and create a new row in the `commit` table.
+- Create a new row in the `commit` table the first time a row is staged, then have it be flagged as a candidate commit with a `candidate` boolean.  When there's a commit, just set the flag to false and set parent_id, and it's instantly a new commit.
+
+
 Commit Data Structure
 ---------------------
 A JSOB commit is stored in the commit row's manifest column, and contains all information about the commit, except for commit_id and parent_commit_id, which are stored in the commit row's columns "id" and "parent_id".  It begins with a metadata section with keys:
@@ -76,18 +90,110 @@ Example:
 Repository Data Structure
 -------------------------
 
-...
+The `delta.repository` table contains all repositories.  Each repository has columns:
 
+- name
+- head_commit_id
+- checkout_commit_id
+- tracked_rows (jsonb) - contains any rows that have recently been added to the repository, before they are staged  
+- stage (jsonb) - contains the set of changes to be applied to the HEAD commit (referenced by `head_commit_id`) on the next commit.
 
+### `repository.tracked_rows`
 
+An array of `row_id`s, cast to json via `row_id::jsonb`:
 
-Row Life Cycle
---------------
-Previously delta would create a `tracked_row_added` when a row was tracked, `stage_row_added` when a row was staged, and `commit_row` for each commit, plus rows for every field of every row.  The switch to JSON for performance means that the entire life cycle of a row from track to commit needs to be done within the commit's `jsonb` manifest, so that potentially thousands of rows can be tracked without having to create thousands of rows in the database that track them.
+```jsonb
+[
+    {
+        "schema_name": "widget",
+        "relation_name": "widget",
+        "pk_column_names": ["id"],
+        "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"]
+    },
+    {
+        "schema_name": "widget",
+        "relation_name": "widget",
+        "pk_column_names": ["id"],
+        "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"]
+    }
+]
+```
 
-So!  That means that when building up a commit, we are actually building the commit manifest incrementally through staging, so that when it comes time to commit, delta just turns the stage into the next commit with a (ideally almost instant) modification to make the stage the new HEAD commit.
+### `repository.stage`
 
-That's the goal.  How do we do it?  Ideas:
+Changes to the current HEAD commit, with three sections:
 
-- Add `tracked_rows_added` and `stage_rows` columns (type `jsonb`) on the repository table that will contain all staged rows.  It could default to the previous (HEAD) commit's manifest and then just be incrementally modified, or alternately it could be just the rows that have been staged, so that the next commit is the staged rows PLUS the previous commit's manifest.  On commit, empty the stage_rows object and create a new row in the `commit` table.
-- Create a new row in the `commit` table the first time a row is staged, then have it be flagged as a candidate commit with a `candidate` boolean.  When there's a commit, just set the flag to false and set parent_id, and it's instantly a new commit.
+- rows_added - `(meta.row_id::jsonb)[]`
+- rows_deleted - `(meta.row_id::jsonb)[]`
+- fields_changed - `(meta.field_id::jsonb)[]`
+
+Example:
+
+```json
+{
+    "rows_added": [
+        {
+            "schema_name": "widget",
+            "relation_name": "widget",
+            "pk_column_names": ["id"],
+            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
+        },
+        {
+            "schema_name": "widget",
+            "relation_name": "widget",
+            "pk_column_names": ["id"],
+            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
+        }
+    ],
+
+    "rows_deleted": [
+        {
+            "schema_name": "widget",
+            "relation_name": "widget",
+            "pk_column_names": ["id"],
+            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
+        },
+        {
+            "schema_name": "widget",
+            "relation_name": "widget",
+            "pk_column_names": ["id"],
+            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
+        }
+    ],
+
+    "rows_deleted": [
+        {
+            "schema_name": "widget",
+            "relation_name": "widget",
+            "pk_column_names": ["id"],
+            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
+        },
+        {
+            "schema_name": "widget",
+            "relation_name": "widget",
+            "pk_column_names": ["id"],
+            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
+        }
+    ],
+
+    "fields_changed": [
+        {
+            "schema_name": "widget",
+            "relation_name": "widget",
+            "pk_column_names": ["id"],
+            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
+            "column_name": "post_js"
+            "value_hash": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+        },
+        {
+            "schema_name": "widget",
+            "relation_name": "widget",
+            "pk_column_names": ["id"],
+            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
+            "column_name": "css"
+            "value_hash": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50",
+        }
+    ]
+}
+```
+
