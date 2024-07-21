@@ -21,6 +21,7 @@ Under the hood, each release in contains:
 - tree of commits, each with a parent except the first commit
 - the row data for each commit, along with each field's value hash
 - a blob hash table containing all field values in the commit
+- dependency information
 
 It's represented as a JSON object, and saved to files with the .pho extension.
 
@@ -40,8 +41,11 @@ pho sources add 192.168.1.22 # by IP? URL? hostname?
 
 ```
 
-
-
 ## pho Server
 
 Long-running daemon that serves and downloads content from other servers, a bi-directional publication and subscription system.
+
+
+## pho hub
+
+Central package hub peer registry.  phohub.com ?
