@@ -80,7 +80,7 @@ JSONB Object, with key `field_id::text` and value of field's value at stage time
 
 ```json
 {
-    "(shakespeare,character,{id},{Aaron},name")": "Sally",
+    "(shakespeare,character,{id},{Aaron},name)": "Sally",
     "(shakespeare,character,{id},{Bagot},name)": "Joe"
 }
 ```
@@ -88,6 +88,7 @@ JSONB Object, with key `field_id::text` and value of field's value at stage time
 ## 2. `delta.commit` Table
 
 ### Columns
+
 #### a) `commit_time text` Column
 #### b) `message text` Column
 #### c) `author_name text` Column
