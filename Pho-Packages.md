@@ -1,10 +1,17 @@
 A Pho Package is a commit tree, sub-selected from a Delta repository by a pho filter.
 
+
 ## Pho Packages
 
 Pho Packages are distributions of software built in PostgreSQL and PostgreSQL data.  They can be exported to file for download, or pushed and pulled from one computer to another.
 
-A Pho Package contains one or more "Releases", snapshots of a project at a particular points in time and state.  They're filtered from a delta repository by a Pho Filter, that selects a subset of commits from the repository and organizes them in a new tree, containing only commits suitable for release.  They're often filtered by, say, major version numbers, but can also be filtered based on time or other criteria.  For example, a package can contain just one release, say version 0.3, or it can contain an release history from 0.1 to 3.5, or it can contain a snapshot every 12 hours since January, etc.
+A Pho Package contains one or more commits from a delta repository, meant for distribution, often versioned releases of a project.  They're filtered from a delta repository by a Pho Filter, that selects a subset of commits from the repository and organizes them in a new tree, containing only commits suitable for release.  They're often filtered and selected by, say, major version numbers, but can also be filtered based on time or any other criteria.
+
+For example, a package could contain:
+
+- version 0.3 of a project
+- all major project versions in a single package
+- a snapshot of a repository every hour since June
 
 
 ## .pho files
@@ -19,5 +26,24 @@ It's represented as a JSON object, and saved to files with the .pho extension.
 
 ## pho CLI
 
-The `pho` command-line interface creates and distributes packages.
+The `pho` command-line package management system.
 
+```sh
+# pho get [ --latest-major | --head | --all | --all-major | --filter='1h' ] { *package_name* }
+
+pho get pizzahut/toppings
+
+
+# pho sources list
+# pho sources add { *some_server_locator* }
+
+
+
+
+``
+
+
+
+## pho Server
+
+Long-running daemon that serves and downloads content from other servers, a bi-directional publication and subscription system.
