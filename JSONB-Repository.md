@@ -29,12 +29,19 @@ The commit that is currently checked out into the database, maintained by the `d
 JSONB Array of `row_id::text` values  - rows that have recently been added to the repository, before they are staged.
 
 ```json
+[
+    "(shakespeare,character,{id},{Aaron})",
+    "(shakespeare,character,{id},{Bagot})"
+]
 
 ```
 
+
 #### e) `stage_rows_added jsonb` Column
 
-JSONB Object with key `row_id::text` and value of jsonb object with key *column name* and value *field value hash* - rows that have been staged for inclusion in the next commit, along with their value hashes at stage time.
+Rows that have been staged for inclusion in the next commit, along with their value at stage time.
+
+JSONB Object with key `row_id::text` and value of jsonb object with key *column name* and value of field value at stage time.
 
 ```json
 {
@@ -59,9 +66,24 @@ JSONB Object with key `row_id::text` and value of jsonb object with key *column 
 
 JSONB Array of `row_id::text` values - rows that have been staged for deletion from the previous commit, to be excluded in the next commit
 
+```json
+[
+    "(shakespeare,character,{id},{Aaron})",
+    "(shakespeare,character,{id},{Bagot})"
+]
+
+```
+
 #### g) `stage_fields_changed jsonb` Column
 
-JSONB Array, with key `field_id::text` and value of *field value hash* at stage time.
+JSONB Object, with key `field_id::text` and value of field's value at stage time.
+
+```json
+{
+    "(shakespeare,character,{id},{Aaron},name")": "Sally",
+    "(shakespeare,character,{id},{Bagot},name)": "Joe"
+}
+```
 
 ## 2. `delta.commit` Table
 
@@ -74,7 +96,7 @@ JSONB Array, with key `field_id::text` and value of *field value hash* at stage 
 
 References the previous commit, or is null if the row is the first commit to the repository.
 
-#### f) `merge_parent_id uuid` column (uuid)
+#### f) `merge_parent_id uuid` Column
 
 If this commit is a merge, references the second commit that is being merged with the `parent_id` commit.
 
