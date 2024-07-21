@@ -13,117 +13,78 @@ Data Structures
 
 The `delta.repository` table contains all repositories.
 
-### metadata columns
+### Columns
 
-- `name` (text)
-- `head_commit_id` (uuid)
-- `checkout_commit_id` (uuid)
-- `tracked_rows` (jsonb) - contains any rows that have recently been added to the repository, before they are staged  
-- `stage` (jsonb) - contains the set of changes to be applied to the HEAD commit (referenced by `head_commit_id`) on the next commit.
+#### `name text` Column
 
-### `repository.tracked_rows` column (jsonb)
+#### `head_commit_id uuid` Column
+The id of the commit that is currently being developed against.  Next commit will use this commit as its parent, and all track, stage and diff functions compare the live db against the contents of this commit.
 
-An array of `row_id`s, cast to json via `row_id::jsonb`:
+#### `checkout_commit_id uuid` Column
+
+The commit that is currently checked out into the database, maintained by the `delta.checkout()` function.  Separate from `head_commit_id` because...
+
+#### `tracked_rows_added jsonb` Column
+
+JSONB Array of `row_id::text` values  - rows that have recently been added to the repository, before they are staged.
 
 ```json
-[
-    {
-        "schema_name": "widget",
-        "relation_name": "widget",
-        "pk_column_names": ["id"],
-        "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"]
-    },
-    {
-        "schema_name": "widget",
-        "relation_name": "widget",
-        "pk_column_names": ["id"],
-        "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"]
-    }
-]
+
 ```
 
-### `repository.stage` column (jsonb)
+#### `stage_rows_added jsonb` Column
 
-Contains changes between the current HEAD commit (`repository.head_commit_id`) and the live database, that *will* be included in the next `commit()`.  The json object has three root keys:
-
-- rows_added - `(meta.row_id::jsonb)[]`
-- rows_deleted - `(meta.row_id::jsonb)[]`
-- fields_changed - `(meta.field_id::jsonb)[]`
-
-Example:
+JSONB Object with key `row_id::text` and value of jsonb object with key *column name* and value *field value hash* - rows that have been staged for inclusion in the next commit, along with their value hashes at stage time.
 
 ```json
 {
-    "rows_added": [
-        {
-            "schema_name": "widget",
-            "relation_name": "widget",
-            "pk_column_names": ["id"],
-            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
-        },
-        {
-            "schema_name": "widget",
-            "relation_name": "widget",
-            "pk_column_names": ["id"],
-            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
-        }
-    ],
-
-    "rows_deleted": [
-        {
-            "schema_name": "widget",
-            "relation_name": "widget",
-            "pk_column_names": ["id"],
-            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
-        },
-        {
-            "schema_name": "widget",
-            "relation_name": "widget",
-            "pk_column_names": ["id"],
-            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
-        }
-    ],
-
-    "fields_changed": [
-        {
-            "schema_name": "widget",
-            "relation_name": "widget",
-            "pk_column_names": ["id"],
-            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
-            "column_name": "post_js",
-            "value_hash": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
-        },
-        {
-            "schema_name": "widget",
-            "relation_name": "widget",
-            "pk_column_names": ["id"],
-            "pk_values": ["018cfab5-70ad-7dd6-8f71-55e5a9ae8e8c"],
-            "column_name": "css",
-            "value_hash": "\\xb82eef4c7445be869ea581a6bcf9da58524f2c17784c1f63f0577bc4331b5f50"
-        }
-    ]
+    "(shakespeare,character,{id},{Aaron})": {
+        "id": "Aaron",
+        "name": "Aaron",
+        "abbrev": "AARON",
+        "description": "a Moor, beloved by Tamora",
+        "speech_count": 57
+    },
+    "(shakespeare,character,{id},{Bagot})": {
+        "id": "Bagot",
+        "name": "Bagot",
+        "abbrev": "BAGOT",
+        "description": "servant to King Richard II",
+        "speech_count": 6
+    }
 }
 ```
+
+#### `stage_rows_deleted jsonb` Column
+
+JSONB Array of `row_id::text` values - rows that have been staged for deletion from the previous commit, to be excluded in the next commit
+
+#### `stage_fields_changed jsonb` Column
+
+JSONB Object with key `field_id::text` and value of *field value hash* at stage time.
+
+
 
 
 ## `delta.commit` Table
 
-### `parent_id` column (uuid)
+### Columns
+#### `commit_time text` Column
+#### `message text` Column
+#### `author_name text` Column
+#### `author_email text` Column
+#### `parent_id  uuid` Column
 
 References the previous commit, or is null if the row is the first commit to the repository.
 
-### `merge_parent_id` column (uuid)
+#### `merge_parent_id uuid` column (uuid)
 
 If this commit is a merge, references the second commit that is being merged with the `parent_id` commit.
 
-### `manifest` column (jsonb)
+#### `manifest jsonb` Column
 
 Describes the contents of the commit, and contains the following root-level keys:
 
-- `commit_time`
-- `message`
-- `author_name`
-- `author_email`
 - `contents[]` - array of objects with keys:
     - `schema_name`
     - `relation_name`
