@@ -33,14 +33,12 @@ The `pho` command-line package management system.
 
 pho get pizzahut/toppings
 
-
 # pho sources list
 # pho sources add { *some_server_locator* }
 
+pho sources add 192.168.1.22 # by IP? URL? hostname?
 
-
-
-``
+```
 
 
 
