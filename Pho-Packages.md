@@ -1,7 +1,11 @@
-A Pho Package is a commit tree, sub-selected from a Delta repository by a pho filter.
+This page discusses the design of the packaging system built on top of pg_delta for release and publications.
+
+
 
 
 ## Pho Packages
+
+A Pho Package is a commit tree, sub-selected from a Delta repository by a pho filter.
 
 Pho Packages are distributions of software built in PostgreSQL and PostgreSQL data.  They can be exported to file for download, or pushed and pulled from one computer to another.
 
