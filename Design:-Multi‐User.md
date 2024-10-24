@@ -1,4 +1,4 @@
-As things are now, there is only one "stage" for the entire database.  It exists as columns on the `repository` table:
+As things are now, there is only one "stage" per repository per database.  It exists as columns on the `repository` table:
 
 - `repository.stage_row_added`
 - `repository.stage_field_changed`
