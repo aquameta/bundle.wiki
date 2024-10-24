@@ -1,3 +1,5 @@
+This page discusses data dependencies management.
+
 The database is deeply [intertwingled](https://en.wikipedia.org/wiki/Intertwingularity), and there are many different reasons why one row cannot exist without another, aka a row-level dependency.  Dependencies affect the order in which a commit's rows are checked out; without dependency tracking, a row that depends on another row could be checked out before the other, and the checkout would fail.
 
 A commit's dependencies can be analyzed in four dimensions:  The row type (table-data vs meta-data), whether or not cycles exist at the relation-level, whether or not cycles exist at the row-level cycles, and whether or not dependencies reference rows outside the repository.
