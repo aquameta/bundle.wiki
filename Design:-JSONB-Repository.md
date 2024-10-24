@@ -1,3 +1,6 @@
+This page discusses why it's better to represent commits as JSONB instead of normalized relational data.
+
+
 Why JSONB?
 ==========
 
