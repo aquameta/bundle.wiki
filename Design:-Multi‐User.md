@@ -4,7 +4,7 @@ As things are now, there is only one "stage" for the entire database.  It exists
 - `repository.stage_field_changed`
 - `repository.stage_row_deleted`
 
-The three columns hold the three types of changes that can happen to a repository:
+The three columns hold the three types of changes that can be staged and committed:
 
 - add a row
 - delete a row
@@ -16,4 +16,4 @@ Underneath this limitation is the hard limitations of the database architecture,
 
 The architectural question essentially is: Do we make a stage table and some kind of "active" stage per session, or do we just keep it as fields on the repository table?  The dream of multiple concurrent branches within a database, and some kind of session-level branch selection, is, dreamy.  But at this time, it is probably out of reach.
 
-Multiple users can use *different* repositories on the same database at the same time, but there's only one stage per repository, and commit can only commit what's on the stage.  The way to do multi-user VCS on the same repository is to have multiple copies of the database, one user per repository per database, and then push and pull commits just like git does.  A database is a repository.  There is a production database, and developers also have their own working copies.
+Multiple users can use *different* repositories on the same database at the same time, or they can share the same stage.  But there's only one stage per repository, and commit can only commit what's on the stage.  The way to do multi-user VCS on the same repository is to have multiple copies of the database, one user per repository per database, and then push and pull commits just like git does.  A database is a repository.  There is a production database, and developers also have their own working copies.
