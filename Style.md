@@ -1,6 +1,3 @@
-Style Guide
-===========
-
 ## General
 - Lowercase SQL (e.g. `select count(*) from foo`)
 - Spaces (4) not tabs
