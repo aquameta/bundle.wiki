@@ -1,11 +1,13 @@
 ## Documentation
 
-- [Architecture](../Architecture)
-- [API](../API)
+- [Architecture](Architecture)
+- [API](API)
 
 ## Design Docs
 
 Ruminations about design decisions and internal architecture debates:
+
+<!-- why ../ is necessary here is a mystery. -->
 
 - [Dependency Management](../Design:-Dependency-Management)
 - [JSONB Repository](../Design:-JSONB-Repository)
