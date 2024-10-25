@@ -1,5 +1,6 @@
 ## Documentation
 
+- [Style](Style)
 - [Architecture](Architecture)
 - [API](API)
 
