@@ -10,7 +10,7 @@ Ruminations about design decisions and internal architecture debates:
 
 <!-- why ../ is necessary here is a mystery. -->
 
-- [Dependency Management](../Design:-Dependency-Management)
+- [Dependency Management](./Design:-Dependency-Management)
 - [JSONB Repository](../Design:-JSONB-Repository)
 - [Multi-User](../Design:-Multi‐User)
 - [Packages](../Design:-Packages)
