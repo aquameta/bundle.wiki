@@ -12,35 +12,18 @@ So, I'm starting a new branch that handles things totally differently -- it stor
 Data Structures
 ===============
 
-## 1. `delta.repository` Table
-
-The `delta.repository` table contains all repositories.
+## 1. `delta.repository` Table  - contains all repositories.
 
 ### Columns
+- `name text` - Repository name
+- `head_commit_id uuid` - The id of the commit that is currently being developed against.  Next commit will use this commit as its parent, and all track, stage and diff functions compare the live db against the contents of this commit.
+- `checkout_commit_id uuid` - The commit that is currently checked out into the database, maintained by the `delta.checkout()` function.
+- `tracked_rows_added jsonb` - Array of `row_id::text` values
+- `stage_rows_to_add jsonb` - Array of `row_id::text` values? See [Stage-by-Reference vs. Value](./Design:-Stage-by-Reference-vs.-Value)
+- `stage_rows_to_remove jsonb` - Array of `row_id::text` values
+- `stage_fields_to_change jsonb` - Array of `field_id::text` values
 
-#### a) `name text` Column
-
-#### b) `head_commit_id uuid` Column
-The id of the commit that is currently being developed against.  Next commit will use this commit as its parent, and all track, stage and diff functions compare the live db against the contents of this commit.
-
-#### c) `checkout_commit_id uuid` Column
-
-The commit that is currently checked out into the database, maintained by the `delta.checkout()` function.  Separate from `head_commit_id` because...
-
-#### d) `tracked_rows_added jsonb` Column
-
-JSONB Array of `row_id::text` values  - rows that have recently been added to the repository, before they are staged.
-
-```json
-[
-    "(shakespeare,character,{id},{Aaron})",
-    "(shakespeare,character,{id},{Bagot})"
-]
-
-```
-
-
-#### e) `stage_rows_added jsonb` Column
+### `stage_rows_added`
 
 Rows that have been staged for inclusion in the next commit, along with their value at stage time.
 
@@ -65,7 +48,7 @@ JSONB Object with key `row_id::text` and value of jsonb object with key *column 
 }
 ```
 
-#### f) `stage_rows_deleted jsonb` Column
+### `stage_rows_deleted`
 
 JSONB Array of `row_id::text` values - rows that have been staged for deletion from the previous commit, to be excluded in the next commit
 
@@ -77,7 +60,7 @@ JSONB Array of `row_id::text` values - rows that have been staged for deletion f
 
 ```
 
-#### g) `stage_fields_changed jsonb` Column
+### `stage_fields_changed`
 
 JSONB Object, with key `field_id::text` and value of field's value at stage time.
 
@@ -129,6 +112,8 @@ c) Where are blobs stored?
 JSON Object with keys of `row_id::text`, each key has a value of a JSON Object, with keys of column names in the row and values of the sha256 hash of the staged value at commit time.
 
 
+Ideas:
+
 ```json
 {
     "rows": [
@@ -142,13 +127,13 @@ JSON Object with keys of `row_id::text`, each key has a value of a JSON Object, 
                 "speech_count": 57
             }
         },
-        "(shakespeare,character,{id},{Bagot})"
         ...
     ],
+```
 
-    
 
-[
+```json
+{
     "(shakespeare,character,{id},{Aaron})": {
         "id": "Aaron",
         "name": "Aaron",
@@ -165,4 +150,3 @@ JSON Object with keys of `row_id::text`, each key has a value of a JSON Object, 
     }
 }
 ```
--->
