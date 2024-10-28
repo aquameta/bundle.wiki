@@ -19,7 +19,7 @@ Data Structures
 - `head_commit_id uuid` - The id of the commit that is currently being developed against.  Next commit will use this commit as its parent, and all track, stage and diff functions compare the live db against the contents of this commit.
 - `checkout_commit_id uuid` - The commit that is currently checked out into the database, maintained by the `delta.checkout()` function.
 - `tracked_rows_added jsonb` - Array of `row_id::text` values
-- `stage_rows_to_add jsonb` - Array of `row_id::text` values? See [Stage-by-Reference vs. Value](./Design:-Stage-by-Reference-vs.-Value)
+- `stage_rows_to_add jsonb` - Array of `row_id::text` values? See [Stage-by-Reference vs. Value](../Design:-Stage-by-Reference-vs.-Value)
 - `stage_rows_to_remove jsonb` - Array of `row_id::text` values
 - `stage_fields_to_change jsonb` - Array of `field_id::text` values
 
@@ -107,8 +107,6 @@ c) Where are blobs stored?
 - JSONB object's key-val structure is a natural fit, but max size might require some chunking
 
 <!--
-
-
 JSON Object with keys of `row_id::text`, each key has a value of a JSON Object, with keys of column names in the row and values of the sha256 hash of the staged value at commit time.
 
 
@@ -150,3 +148,4 @@ Ideas:
     }
 }
 ```
+-->
