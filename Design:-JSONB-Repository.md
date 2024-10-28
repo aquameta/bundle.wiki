@@ -91,26 +91,64 @@ JSONB Object, with key `field_id::text` and value of field's value at stage time
 ## 2. `delta.commit` Table
 
 ### Columns
+- `commit_time text`
+- `message text`
+- `author_name text`
+- `author_email text`
+- `parent_id  uuid` - foreign key to the previous commit, or NULL for first commit.
+- `merge_parent_id uuid` - If this commit is a merge, references the second commit that is being merged with the `parent_id` commit.
+- `manifest jsonb` - commit contents
 
-#### a) `commit_time text` Column
-#### b) `message text` Column
-#### c) `author_name text` Column
-#### d) `author_email text` Column
-#### e) `parent_id  uuid` Column
+### Manifest Structure
 
-References the previous commit, or is null if the row is the first commit to the repository.
+JSONB data structure that holds the following information:
 
-#### f) `merge_parent_id uuid` Column
+- `meta.row_id`s of the rows in the commit
+- the order in which rows should be inserted on checkout, honoring [dependencies](./Design:-Dependency-Management)
+- for each row, the columns that were committed and their values / value hashes
+- hash values
 
-If this commit is a merge, references the second commit that is being merged with the `parent_id` commit.
+Designing this data structure is tricky.  Open questions are:
 
-#### g) `manifest jsonb` Column
+a) How is row order preserved?
+- In an array, which preserves order (because jsonb "does not preserve the order of object keys.")
+- As explicit integer value
+
+b) How are column values stored?
+- As a jsonb object with keys for column names and hashed field values for the key val.  Simple but inefficient, lots of redundancy.
+- As an array of value hashes, whose position corresponds to some kind of table/column manifest.
+
+c) Where are blobs stored?
+- Manifest has a max size of 255MB (hard limit on max json size) so we want to keep this mostly metadata.
+- Storing them in the blob table means a row-insert for every field of every row in the commit.  Slow!
+- JSONB object's key-val structure is a natural fit, but max size might require some chunking
+
+<!--
+
 
 JSON Object with keys of `row_id::text`, each key has a value of a JSON Object, with keys of column names in the row and values of the sha256 hash of the staged value at commit time.
 
 
 ```json
 {
+    "rows": [
+        {
+            "row_id": "(shakespeare,character,{id},{Aaron})",
+            "columns": {
+                "id": "Aaron",
+                "name": "Aaron",
+                "abbrev": "AARON",
+                "description": "a Moor, beloved by Tamora",
+                "speech_count": 57
+            }
+        },
+        "(shakespeare,character,{id},{Bagot})"
+        ...
+    ],
+
+    
+
+[
     "(shakespeare,character,{id},{Aaron})": {
         "id": "Aaron",
         "name": "Aaron",
@@ -127,3 +165,4 @@ JSON Object with keys of `row_id::text`, each key has a value of a JSON Object, 
     }
 }
 ```
+-->
