@@ -13,4 +13,4 @@ JSONB Performance
 
 Database Object Dependencies and pg_depend
 ==========================================
-- Some guy Joel Jacobson of Stockholm seems to be super into this stuff.  [This thread](https://www.postgresql.org/message-id/flat/AANLkTimFbgNB9wpbkULSxOdzPRAUgj8TjxYVfWmgfaaE%40mail.gmail.com#af887127a3c3b5a3e24758764484c050) lead to the [pov](https://github.com/gluefinance/pov) project which is very much related but also very old.  He works at a company called Trustly and gave [this talk](https://joelonsql.com/wp-content/uploads/2022/01/pgconf-2014-trustly.pdf).
+- Some guy Joel Jacobson of Stockholm seems to be super into this stuff.  [This thread](https://www.postgresql.org/message-id/flat/AANLkTimFbgNB9wpbkULSxOdzPRAUgj8TjxYVfWmgfaaE%40mail.gmail.com#af887127a3c3b5a3e24758764484c050) lead to the [pov](https://github.com/gluefinance/pov) project which is very much related but also very old.  He works at a company called Trustly and gave [this talk](https://joelonsql.com/wp-content/uploads/2022/01/pgconf-2014-trustly.pdf).  Talk references [plpgsql_check](https://github.com/okbob/plpgsql_check) which could be useful.
