@@ -78,6 +78,8 @@ As a last-ditch effort, we can disable constraints on the database and just crea
 
 Do they exist?  Are two database *objects* ever interdependent?  I suspect no, but haven't found much good information on this yet.
 
+[this thread](https://www.postgresql.org/message-id/flat/AANLkTimFbgNB9wpbkULSxOdzPRAUgj8TjxYVfWmgfaaE%40mail.gmail.com#af887127a3c3b5a3e24758764484c050) dives into pg_depend extensively.
+
 III. Dependency Location: Internal, External, Untracked
 -------------------------------------------------------
 
